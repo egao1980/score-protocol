@@ -1,7 +1,7 @@
 (defsystem "score-protocol"
   :version "0.4.0"
   :description "CLOS score model for cl-stack: parts, measures, voices, lyrics, chord symbols, edit operations, views, a builder for drafts with forward references, and origins in provenance"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "music-theory" "0.5.0") "fset")
   :pathname "src"

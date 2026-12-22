@@ -21,7 +21,9 @@
 ;;;;               a page number >= 1, or NIL; BBOX, (x y width height) reals in
 ;;;;               the page's own units, or NIL; TIME-RANGE, (start end) seconds
 ;;;;               in the source audio, or NIL; ORIGIN (0.4.0), NIL or an
-;;;;               ORIGIN (below).
+;;;;               ORIGIN (below); MEASUREMENTS (0.5.0), NIL or a plist of
+;;;;               distinct keywords to reals: the numbers a recogniser
+;;;;               measured about the element (below).
 ;;;;   CONFIDENCE  NIL (not recorded: treated as certain), or a real 0..1.
 ;;;; An edit (SC1) sets the elements it changes to provenance :user and
 ;;;; confidence 1, keeping their origin (edits.lisp).
@@ -67,6 +69,21 @@
 ;;;;     already reports it (LOSSY-CONVERSION, "provenance and confidence"),
 ;;;;     and an origin only ever travels inside a provenance, so the elements
 ;;;;     a writer reports are the same with or without origins.
+;;;;
+;;;; Measurements (0.5.0, score-protocol#13). PROVENANCE can carry the numbers a
+;;;; recogniser measured about an element (a transcribed note's deviation from
+;;;; the tuning grid in cents, the source's own confidence before quantisation,
+;;;; its onset error before snapping) in its optional MEASUREMENTS slot: NIL or a
+;;;; plist of distinct keywords to reals, e.g. (:cents -12 :onset-error 1/40).
+;;;; MAKE-PROVENANCE &key MEASUREMENTS checks the plist (TYPE-ERROR with its
+;;;; STORE-VALUE restart otherwise) and stores a fresh copy ordered by keyword
+;;;; name; PROVENANCE-MEASUREMENTS reads it. It is written inside :PROVENANCE
+;;;; in the canonical form (sexp.lisp), compared by SCORE-EQUAL, and kept with
+;;;; the provenance object by copies, views, edits that leave an element alone
+;;;; and given elements; an edit that gives an element a new :user provenance
+;;;; does not carry it over (it measured the old element). Formats need
+;;;; nothing new: a writer that can't carry provenance already reports
+;;;; LOSSY-CONVERSION for every element that has one.
 ;;;;
 ;;;; Constructors (MAKE-PART, MAKE-NOTE-EVENT, MAKE-FERMATA, ...) take keyword
 ;;;; arguments named like the readers and signal TYPE-ERROR (CHECK-TYPE, with
@@ -191,16 +208,53 @@ need one; :FORCED always shows it; :CAUTIONARY shows it in parentheses. Data.")
       (format stream "ORIGIN ~A ~A" (origin-id origin)
               (if value (music-theory:print-chord-symbol value :dialect :pop) "-")))))
 
-(defstruct (provenance (:constructor make-provenance))
+(defstruct (provenance (:constructor %make-provenance))
   (source :user :type keyword :read-only t)
   (backend nil :type (or null string) :read-only t)
   (page nil :type (or null (integer 1)) :read-only t)
   (bbox nil :type list :read-only t)
   (time-range nil :type list :read-only t)
   ;; 0.4.0: what the element replaced (file header, Origins).
-  (origin nil :type (or null origin) :read-only t))
+  (origin nil :type (or null origin) :read-only t)
+  ;; 0.5.0: measurements of the element (file header, Measurements).
+  (measurements nil :type list :read-only t))
 
 ;;; Classes ------------------------------------------------------------------
+
+(defun %measurements-p (object)
+  "True when OBJECT is a proper plist of distinct keywords to real numbers."
+  (loop with seen = '()
+        for tail = object then (cddr tail)
+        while (consp tail)
+        do (unless (and (consp (cdr tail))
+                        (keywordp (car tail))
+                        (realp (cadr tail))
+                        (not (member (car tail) seen)))
+             (return-from %measurements-p nil))
+           (push (car tail) seen)
+        finally (return (null tail))))
+
+(defun %canonical-measurements (measurements)
+  "NIL or a fresh plist of MEASUREMENTS' pairs, sorted by keyword name."
+  (check-type measurements (satisfies %measurements-p)
+              "a plist of distinct keywords to real numbers")
+  (loop for (key value) in (sort (loop for (key value) on measurements by #'cddr
+                                       collect (list key value))
+                                 #'string< :key (lambda (pair) (symbol-name (first pair))))
+        nconc (list key value)))
+
+(defun make-provenance (&key (source :user) backend page bbox time-range origin measurements)
+  "A PROVENANCE (file header). MEASUREMENTS is NIL or a plist of distinct
+keywords to real numbers; it is stored as a fresh plist ordered by keyword name."
+  (check-type source keyword)
+  (check-type backend (or null string))
+  (check-type page (or null (integer 1)))
+  (check-type bbox (or null list))
+  (check-type time-range (or null list))
+  (check-type origin (or null origin))
+  (%make-provenance :source source :backend backend :page page :bbox bbox
+                    :time-range time-range :origin origin
+                    :measurements (%canonical-measurements measurements)))
 
 (defclass element ()
   ((id :initarg :id :initform nil :reader element-id :type (or null string draft-ref))

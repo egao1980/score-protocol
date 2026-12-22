@@ -125,6 +125,6 @@ Formats live in backends (score-backend-musicxml, score-backend-midi).")
    #:edit-before #:edit-contents #:edit-count #:edit-interval #:edit-to-key
    #:edit-parts #:edit-from #:edit-to
    ;; Views (SC1; see views.lisp)
-   #:condensed-view #:unfold #:extract-part))
+   #:condensed-view #:unfold #:extract-part #:provenance-measurements))
 
 (in-package #:score-protocol)

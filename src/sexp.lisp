@@ -64,7 +64,9 @@
 ;;;; keyword, keys in this order, defaults left out:
 ;;;;   PLIST       SCORE-METADATA as it is
 ;;;;   PROVENANCE  (:source K (always) :backend STRING :page N :bbox (X Y W H)
-;;;;               :time-range (START END) :origin ORIGIN)
+;;;;               :time-range (START END) :origin ORIGIN :measurements PLIST)
+;;;;   MEASUREMENTS (0.5.0) (:KEY REAL ...): distinct keywords to reals, sorted
+;;;;               by keyword name (elements.lisp, Measurements)
 ;;;;   ORIGIN      (0.4.0) (:id ID (always) :value SYMBOL): the ORIGIN of a
 ;;;;               provenance (elements.lisp); :value left out when it is NIL
 ;;;;   SYMBOL      a music-theory CHORD-SYMBOL slot by slot in its slot order:
@@ -107,7 +109,8 @@
 (defparameter +provenance-fields+
   '((:source provenance-source) (:backend provenance-backend) (:page provenance-page)
     (:bbox provenance-bbox) (:time-range provenance-time-range)
-    (:origin provenance-origin :origin))
+    (:origin provenance-origin :origin)
+    (:measurements provenance-measurements))
   "PROVENANCE plist keys, readers and codecs (NIL: the value as stored; :ORIGIN:
 an ORIGIN plist, 0.4.0), in canonical order; :SOURCE is always written. Data.")
 

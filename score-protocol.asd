@@ -1,5 +1,5 @@
 (defsystem "score-protocol"
-  :version "0.4.1"
+  :version "0.5.0"
   :description "CLOS score model for cl-stack: parts, measures, voices, lyrics, chord symbols, edit operations, views, a builder for drafts with forward references, and origins in provenance"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -36,7 +36,8 @@
                (:file "sc1-properties-test")
                (:file "sc3-builder-test")
                (:file "sc3-fixes-test")
-               (:file "sc4-origin-test"))
+               (:file "sc4-origin-test")
+               (:file "sc5-measurements-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))

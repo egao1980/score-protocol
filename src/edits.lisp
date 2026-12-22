@@ -715,12 +715,17 @@ outside the place its operation replaces (then %REMAP-RESTORE is used)."
                         replacements)
                   (push (cons (apply #'append given) (apply #'append (subseq ac lo (1+ hi))))
                         units))))))))
-    ;; Each given id must be free in AFTER except inside its own unit.
-    (let ((ok (loop for (given . replaced) in units
-                    always (let ((inside (%subtree-ids replaced)))
-                             (loop for id in (%subtree-ids given)
-                                   never (and (%entry-of after id)
-                                              (not (member id inside :test #'string=))))))))
+    ;; Each given id must be free in AFTER except inside its own unit or in the
+    ;; removals that come before every replacement and addition.
+    (let* ((removed-ids (loop for (given . replaced) in units
+                              when (null given)
+                                append (%subtree-ids replaced)))
+           (ok (loop for (given . replaced) in units
+                     always (let ((inside (%subtree-ids replaced)))
+                              (loop for id in (%subtree-ids given)
+                                    never (and (%entry-of after id)
+                                               (not (member id inside :test #'string=))
+                                               (not (member id removed-ids :test #'string=))))))))
       (values (append (nreverse removals) (nreverse replacements) (nreverse additions)) ok))))
 
 (defun %remap-restore (before after)

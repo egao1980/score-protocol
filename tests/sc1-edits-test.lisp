@@ -697,6 +697,43 @@ with that id (forms through EXPAND-USER)."
 
 ;;; INVERT-EDIT on chosen operations (every operation: sc1-properties-test) ------
 
+(deftest invert-uses-ids-freed-by-its-own-removals
+  (testing "remove the first of two spanners: the direct restore frees its own id"
+    (let* ((base (base))
+           (two (apply-edit base (make-add-spanner
+                                  :spanner (make-spanner :id "sl2" :kind :crescendo
+                                                         :start "d" :end "f"))))
+           (op (make-remove-spanner :id "sl"))
+           (inverse (invert-edit two op))
+           (ops (edit-ops inverse)))
+      (ok (= 3 (length ops))
+          (format nil "ops: ~S" (mapcar #'edit-to-sexp ops)))
+      (ok (typep (first ops) 'remove-spanner))
+      (ok (equal '("sl" "sl2") (mapcar #'element-id
+                                       (seq-list (score-spanners two)))))
+      (ok (score-equal two (apply-edit (apply-edit two op) inverse)))))
+  (testing "remove the last of two spanners: one add-spanner restores it"
+    (let* ((base (base))
+           (two (apply-edit base (make-add-spanner
+                                  :spanner (make-spanner :id "sl2" :kind :crescendo
+                                                         :start "d" :end "f"))))
+           (op (make-remove-spanner :id "sl2"))
+           (inverse (invert-edit two op)))
+      (ok (= 1 (length (edit-ops inverse))))
+      (ok (typep (first (edit-ops inverse)) 'add-spanner))
+      (ok (score-equal two (apply-edit (apply-edit two op) inverse)))))
+  (testing "anchor replaced in place: one removal and one addition"
+    (let* ((base (base))
+           (op (make-add-chord-symbol
+                :anchor (make-chord-symbol-anchor :position '(1 . 0)
+                                                  :symbol (parse-chord-symbol "Em7"))))
+           (inverse (invert-edit base op))
+           (ops (edit-ops inverse)))
+      (ok (= 2 (length ops)) (format nil "ops: ~S" (mapcar #'edit-to-sexp ops)))
+      (ok (typep (first ops) 'remove-chord-symbol))
+      (ok (typep (second ops) 'add-chord-symbol))
+      (ok (score-equal base (apply-edit (apply-edit base op) inverse))))))
+
 (deftest-parametrize invert-chosen
     ((form)
      ('(:set-duration :id "f" :duration 1))

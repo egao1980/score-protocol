@@ -1,5 +1,5 @@
 (defsystem "score-protocol"
-  :version "0.4.0"
+  :version "0.4.1"
   :description "CLOS score model for cl-stack: parts, measures, voices, lyrics, chord symbols, edit operations, views, a builder for drafts with forward references, and origins in provenance"
   :author "Nikolai Matiushev"
   :license "MIT"

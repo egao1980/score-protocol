@@ -110,8 +110,11 @@ type conflict).")
   (ok (equal text (prin1-to-string origin)) (format nil "~A, PRIN1" label)))
 
 (deftest a-provenance-with-an-origin-prints
-  (let ((text (prin1-to-string (make-provenance :source :engine
-                                                :origin (make-origin :id "h1" :value (chord "C"))))))
+  ;; ABCL prints a structure's slots without their PRINT-OBJECT methods unless
+  ;; *PRINT-CIRCLE* is true (1.9.3 and master f62e256).
+  (let* ((*print-circle* #+abcl t #-abcl *print-circle*)
+         (text (prin1-to-string (make-provenance :source :engine
+                                                 :origin (make-origin :id "h1" :value (chord "C"))))))
     (ok (search "#<ORIGIN h1 C>" text) "the provenance's printed form shows its origin")))
 
 ;;; The canonical form ------------------------------------------------------------
